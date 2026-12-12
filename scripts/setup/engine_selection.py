@@ -65,12 +65,12 @@ def model_engine_names(engines: list[str]) -> list[str]:
 def llamacpp_vulkan_setup_state(platform_name: str, machine: str, *,
                                  runtime_present: bool, backend: str | None,
                                  toolset_ready: bool) -> dict:
-    windows_x64 = platform_name == "Windows" and machine.lower() in {"amd64", "x86_64"}
-    supported = platform_name == "Linux" or windows_x64
+    windows_64bit = platform_name == "Windows" and machine.lower() in {"amd64", "x86_64", "arm64", "aarch64"}
+    supported = platform_name == "Linux" or windows_64bit
     found = runtime_present and backend == "vulkan" and toolset_ready
     note = (
         "will be built from source" if platform_name == "Linux"
-        else "will use the official Windows Vulkan package" if windows_x64
+        else "will use the official Windows Vulkan package" if windows_64bit
         else "requires Linux or 64-bit Windows"
     )
     problem = None

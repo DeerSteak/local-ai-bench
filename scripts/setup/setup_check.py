@@ -363,7 +363,7 @@ def main() -> None:  # pragma: no cover - real interactive installer
     for device in nvidia_gpus:
         print(f"  GPU:     {device['name']}")
         vram = device["vram_gb"]
-        print(f"  VRAM:    {f'{vram:.1f} GB' if vram is not None else 'unified with system RAM'}")
+        print(f"  VRAM:    {f'{vram:.1f} GB' if vram is not None else 'not reported by nvidia-smi'}")
         print(f"  Driver:  {device['driver']}")
 
     rocm = discover_rocm() if not nvidia.available else None

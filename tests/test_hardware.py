@@ -517,3 +517,22 @@ def test_unknown_vram_falls_back_to_the_system_ram_ceiling():
     )
     assert ceiling == pytest.approx(121.6 - hardware.RAM_RESERVE_GB)
     assert "system RAM" in note
+
+
+def test_windows_missing_nvidia_vram_does_not_assume_shared_ram():
+    ceiling, note = hardware.compute_memory_ceiling_gb(
+        os_name="Windows", total_ram_gb=32, gpu_vendor="nvidia", device_vram_gb=[],
+    )
+    assert ceiling is None
+    assert "GPU allocation" in note
+
+
+@pytest.mark.parametrize("allocated", [16, 32, 48])
+def test_rtx_spark_split_uses_only_gpu_partition(allocated):
+    devices = hardware.parse_nvidia_gpus(f"NVIDIA RTX Spark, {allocated * 1024} MiB, 600.0")
+    ceiling, _ = hardware.compute_memory_ceiling_gb(
+        os_name="Windows", total_ram_gb=64 - allocated, gpu_vendor="nvidia",
+        device_vram_gb=[device["vram_gb"] for device in devices],
+    )
+    assert ceiling == allocated - hardware.VRAM_RESERVE_GB
+    assert not hardware.model_fits(f"{allocated} GB", ceiling)

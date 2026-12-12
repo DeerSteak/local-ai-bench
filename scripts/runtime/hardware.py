@@ -195,11 +195,12 @@ def gpu_tensor_split(devices: list[dict]) -> str | None:
     return ",".join(str(value // divisor) for value in capacities)
 
 
-_CUDA_BIN_RE    = re.compile(r"^llama-.*-bin-win-cuda-([\d.]+)-x64\.zip$", re.IGNORECASE)
-_CUDA_CUDART_RE = re.compile(r"^cudart-llama-bin-win-cuda-([\d.]+)-x64\.zip$", re.IGNORECASE)
+_CUDA_BIN_RE    = re.compile(r"^llama-.*-bin-win-cuda-([\d.]+)-(x64|arm64)\.zip$", re.IGNORECASE)
+_CUDA_CUDART_RE = re.compile(r"^cudart-llama-bin-win-cuda-([\d.]+)-(x64|arm64)\.zip$", re.IGNORECASE)
 
 
-def select_cuda_release_assets(assets: list[dict], max_cuda_version: str | None
+def select_cuda_release_assets(assets: list[dict], max_cuda_version: str | None, *,
+                                arch: str = "x64"
                                 ) -> tuple[dict, dict, str] | None:
     """Highest win-cuda-X.Y binary/cudart pair the driver supports, or None —
     see docs/setup.md's Windows (NVIDIA) note."""
@@ -218,11 +219,11 @@ def select_cuda_release_assets(assets: list[dict], max_cuda_version: str | None
     for asset in assets:
         name = asset.get("name", "")
         m = _CUDA_BIN_RE.match(name)
-        if m:
+        if m and m.group(2).lower() == arch:
             by_version.setdefault(m.group(1), {})["bin"] = asset
             continue
         m = _CUDA_CUDART_RE.match(name)
-        if m:
+        if m and m.group(2).lower() == arch:
             by_version.setdefault(m.group(1), {})["cudart"] = asset
 
     candidates = []
@@ -264,6 +265,9 @@ def compute_memory_ceiling_gb(*, os_name: str, total_ram_gb: float | None,
     if gpu_vendor == "nvidia" and vram_gb is not None:
         ceiling = vram_gb - VRAM_RESERVE_GB
         return ceiling, f"~{ceiling:.1f} GB (NVIDIA VRAM, minus {VRAM_RESERVE_GB:.0f} GB reserve)"
+
+    if gpu_vendor == "nvidia" and os_name == "Windows":
+        return None, "NVIDIA VRAM unavailable. Check the GPU allocation manually. Models will not be filtered."
 
     if gpu_vendor in ("amd", "intel"):
         if vram_gb is not None:

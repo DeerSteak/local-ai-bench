@@ -26,6 +26,11 @@ SUPPORT = VllmSupport("supported", "cuda_wheel", "supported")
 SOURCE_RELEASE = {"tag_name": "b10362"}
 
 
+@pytest.fixture(autouse=True)
+def windows_release_host(monkeypatch):
+    monkeypatch.setattr("platform.machine", lambda: "AMD64")
+
+
 def test_llamacpp_source_release_provides_tag_and_numeric_build():
     assert llamacpp_source_release(SOURCE_RELEASE) == ("b10362", "10362")
     with pytest.raises(ValueError, match="release tag"):
@@ -779,3 +784,19 @@ def test_dgx_release_lookup_failure_preserves_installation(tmp_path, monkeypatch
     )
     assert not result.success
     assert marker.read_text() == "original"
+
+
+def test_windows_arm_update_uses_native_cuda_and_vulkan_only(monkeypatch):
+    monkeypatch.setattr("platform.machine", lambda: "ARM64")
+    assets = [{"name": name} for arch in ("x64", "arm64") for name in (
+        f"llama-b1-bin-win-cuda-13.5-{arch}.zip",
+        f"cudart-llama-bin-win-cuda-13.5-{arch}.zip",
+        f"llama-b1-bin-win-vulkan-{arch}.zip",
+    )]
+    release = {"assets": assets}
+    assert select_windows_llamacpp_assets(release, "13.5") == assets[3:5]
+    assert select_windows_llamacpp_assets(release, "13.4") == assets[5:]
+    assert select_windows_llamacpp_assets(release, "13.5", vulkan=True) == assets[5:]
+    assert not select_windows_llamacpp_assets({"assets": assets[:3]}, "13.5")
+    monkeypatch.setattr("platform.machine", lambda: "unknown")
+    assert not select_windows_llamacpp_assets(release, "13.5")

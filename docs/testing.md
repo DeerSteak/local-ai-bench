@@ -6,6 +6,8 @@ The repository has two independent automated suites: pytest for the Python bench
 
 Image chart tests cover per-resolution model selection for both grouping modes, model filters, mixed-system and legacy results, missing/null entries, and timeout-only cases without unsupported-resolution skips. Registry tests cover the known image workload ranges; browser checks verify per-system resolution cards and stable model colors, including single-model charts.
 
+Windows llama.cpp tests use mixed x64 and Arm64 release metadata to check CUDA archive pairing, driver limits and Vulkan selection. Memory tests cover split GPU allocations and missing Windows VRAM reports separately from Linux DGX Spark. These fixtures do not qualify RTX Spark hardware.
+
 **Contents**
 - [Python tests](#python-tests)
 - [Coverage and safety boundaries](#coverage-and-safety-boundaries)

@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import json
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -400,20 +401,22 @@ def select_windows_llamacpp_release(release: dict, max_cuda_version: str | None,
     assets = release.get("assets", [])
     if intel_xpu and vulkan:
         raise ValueError("SYCL and Vulkan llama.cpp selection are mutually exclusive")
+    arch = {"arm64": "arm64", "aarch64": "arm64", "amd64": "x64",
+            "x86_64": "x64", "x64": "x64"}.get(platform.machine().lower())
+    if arch is None:
+        return None
     if intel_xpu:
         sycl = next((asset for asset in assets
-                     if "win-sycl-x64" in str(asset.get("name", "")).lower()
-                     and str(asset.get("name", "")).endswith(".zip")), None)
+                     if str(asset.get("name", "")).lower().endswith(f"-win-sycl-{arch}.zip")), None)
         return WindowsLlamacppRelease("SYCL", (sycl,)) if sycl is not None else None
     if not vulkan:
-        cuda_pair = hardware.select_cuda_release_assets(assets, max_cuda_version)
+        cuda_pair = hardware.select_cuda_release_assets(assets, max_cuda_version, arch=arch)
         if cuda_pair is not None:
             return WindowsLlamacppRelease(
                 f"CUDA {cuda_pair[2]}", (cuda_pair[0], cuda_pair[1]),
             )
     vulkan_asset = next((asset for asset in assets
-                         if "win-vulkan-x64" in str(asset.get("name", "")).lower()
-                         and str(asset.get("name", "")).endswith(".zip")), None)
+                         if str(asset.get("name", "")).lower().endswith(f"-win-vulkan-{arch}.zip")), None)
     return WindowsLlamacppRelease("Vulkan", (vulkan_asset,)) \
         if vulkan_asset is not None else None
 

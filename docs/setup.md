@@ -300,7 +300,11 @@ An older preinstalled `vllm-launch` remains discoverable as an external platform
 
 **macOS and Linux** — If setup reports a permissions error, fix ownership or permissions for the named path and rerun it as your normal user. Avoid running the whole setup under `sudo`, which can leave the project environment and downloaded files owned by root.
 
-**Windows (NVIDIA)** — Setup chooses the newest llama.cpp CUDA package supported by the installed driver and downloads ComfyUI's NVIDIA portable build; if no compatible CUDA package is available, llama.cpp falls back to Vulkan. It also checks whether portable PyTorch supports the GPU's compute capability and reinstalls the configured cu128 packages when required.
+**Windows 11 on Arm (NVIDIA N1X / RTX Spark, experimental)** — Use native Arm64 Python 3.13 and a current NVIDIA driver. Confirm that `nvidia-smi` lists the GPU and CUDA version, then run `setup.bat`, select llama.cpp and choose GGUF language or embedding models. Leave image models deselected. Setup matches the Arm64 CUDA build and runtime DLLs to the driver limit. Vulkan is available separately on Arm64. Hardware qualification is pending, including verification of the driver reports. The Windows ComfyUI portable build and vLLM are outside this support scope.
+
+On a Dell XPS 16 Creator Edition with 64 GB split into 32 GB GPU and 32 GB system memory, a reported 32 GiB GPU allocation gives a 31 GiB ceiling after the reserve. Setup uses the reported allocation, so other splits work without a fixed ratio. If NVIDIA VRAM is unavailable on Windows, setup leaves memory fit unknown and skips filtering. Check the allocation before selecting larger models.
+
+**Windows (NVIDIA x64)** — Setup chooses the newest llama.cpp CUDA package supported by the installed driver and downloads ComfyUI's NVIDIA portable build; if no compatible CUDA package is available, llama.cpp falls back to Vulkan. It also checks whether portable PyTorch supports the GPU's compute capability and reinstalls the configured cu128 packages when required.
 
 **Windows (AMD)** — Setup enumerates every active Radeon adapter and reads each card's dedicated memory from the AMD driver's 64-bit registry value, so multi-GPU systems contribute their per-card VRAM to model-fit estimates. Vulkan execution leaves device enumeration and distribution to llama.cpp because Windows discovery order is not a validated mapping to its `VulkanN` identifiers. The setup script downloads the latest official ComfyUI AMD portable build. No manual ROCm install required.
 

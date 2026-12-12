@@ -56,9 +56,7 @@ def release_assets(release: dict, system: str, machine: str, backend: str, *,
         asset = select_macos_llamacpp_asset(release, machine) if backend == "metal" else None
         return [asset] if asset else []
     if system == "Windows" and backend == "cuda":
-        if arch != "x64":
-            return []
-        pair = hardware.select_cuda_release_assets(assets, max_cuda_version)
+        pair = hardware.select_cuda_release_assets(assets, max_cuda_version, arch=arch)
         return list(pair[:2]) if pair else []
     variant = {"cpu": "", "vulkan": "vulkan-", "xpu": "sycl-fp32-" if system == "Linux" else "sycl-"}.get(backend)
     if backend == "rocm" and rocm_version:

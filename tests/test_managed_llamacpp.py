@@ -206,3 +206,17 @@ def test_old_rocm_warning_precedes_source_build_without_downloading(tmp_path):
     assert not result.success
     assert 'Installed ROCm 7.2' in events[0]
     assert events[1] == 'build'
+
+
+@pytest.mark.parametrize("machine", ["ARM64", "aarch64"])
+def test_windows_arm_cuda_pair_must_match_driver_and_architecture(machine):
+    data = release("win-cuda-13.5-arm64.zip", "win-cuda-13.5-x64.zip", "win-vulkan-arm64.zip")
+    assets = data["assets"]
+    assets.append({"name": "cudart-llama-bin-win-cuda-13.5-x64.zip"})
+    select = managed.release_assets
+    assert not select(data, "Windows", machine, "cuda", max_cuda_version="13.5")
+    assets.append({"name": "cudart-llama-bin-win-cuda-13.5-arm64.zip"})
+    assert select(data, "Windows", machine, "cuda", max_cuda_version="13.5") == [assets[0], assets[4]]
+    assert select(data, "Windows", "AMD64", "cuda", max_cuda_version="13.5") == [assets[1], assets[3]]
+    assert not select(data, "Windows", machine, "cuda", max_cuda_version="13.4")
+    assert select(data, "Windows", machine, "vulkan") == [assets[2]]

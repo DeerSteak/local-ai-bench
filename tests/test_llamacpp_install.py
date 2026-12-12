@@ -6,6 +6,11 @@ import pytest
 from scripts.setup import llamacpp_install
 
 
+@pytest.fixture(autouse=True)
+def windows_release_host(monkeypatch):
+    monkeypatch.setattr("platform.machine", lambda: "AMD64")
+
+
 def _log(_message):
     pass
 

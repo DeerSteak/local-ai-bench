@@ -114,7 +114,7 @@ def test_vulkan_setup_state_gates_platform_and_requires_a_complete_vulkan_toolse
     )["supported"] is False
     assert llamacpp_vulkan_setup_state(
         "Windows", "arm64", runtime_present=False, backend=None, toolset_ready=False,
-    )["supported"] is False
+    )["supported"] is True
 
 
 def test_vulkan_setup_state_distinguishes_wrong_backend_and_missing_tools():
