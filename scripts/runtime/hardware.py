@@ -199,22 +199,7 @@ _CUDA_BIN_RE    = re.compile(r"^llama-.*-bin-win-cuda-([\d.]+)-(x64|arm64)\.zip$
 _CUDA_CUDART_RE = re.compile(r"^cudart-llama-bin-win-cuda-([\d.]+)-(x64|arm64)\.zip$", re.IGNORECASE)
 
 
-def select_cuda_release_assets(assets: list[dict], max_cuda_version: str | None, *,
-                                arch: str = "x64"
-                                ) -> tuple[dict, dict, str] | None:
-    """Highest win-cuda-X.Y binary/cudart pair the driver supports, or None —
-    see docs/setup.md's Windows (NVIDIA) note."""
-    if not max_cuda_version:
-        return None
-
-    def _ver(v: str) -> tuple[int, ...]:
-        return tuple(int(p) for p in v.split("."))
-
-    try:
-        max_ver = _ver(max_cuda_version)
-    except ValueError:
-        return None
-
+def _cuda_release_pairs(assets: list[dict], arch: str):
     by_version: dict[str, dict[str, dict]] = {}
     for asset in assets:
         name = asset.get("name", "")
@@ -226,22 +211,29 @@ def select_cuda_release_assets(assets: list[dict], max_cuda_version: str | None,
         if m and m.group(2).lower() == arch:
             by_version.setdefault(m.group(1), {})["cudart"] = asset
 
-    candidates = []
     for version, pair in by_version.items():
-        if "bin" not in pair or "cudart" not in pair:
-            continue
-        try:
-            v = _ver(version)
-        except ValueError:
-            continue
-        if v <= max_ver:
-            candidates.append((v, pair))
+        if "bin" in pair and "cudart" in pair and re.fullmatch(r"\d+\.\d+", version):
+            yield tuple(map(int, version.split("."))), (pair["bin"], pair["cudart"], version)
 
-    if not candidates:
+
+def select_cuda_release_assets(assets: list[dict], max_cuda_version: str | None, *,
+                               arch: str = "x64") -> tuple[dict, dict, str] | None:
+    if not max_cuda_version:
         return None
-    candidates.sort(key=lambda c: c[0], reverse=True)
-    version, pair = candidates[0][0], candidates[0][1]
-    return pair["bin"], pair["cudart"], ".".join(str(p) for p in version)
+    try:
+        limit = tuple(map(int, max_cuda_version.split(".")))
+    except ValueError:
+        return None
+    compatible = ((v, pair) for v, pair in _cuda_release_pairs(assets, arch) if v <= limit)
+    return max(compatible, key=lambda item: item[0], default=(None, None))[1]
+
+
+def arm64_cuda_probe_pair(assets: list[dict], max_cuda_version: str | None):
+    """Only for staged installs that verify the CUDA device before activation."""
+    if max_cuda_version and not re.fullmatch(r"13\.\d+", max_cuda_version):
+        return None
+    candidates = ((v, pair) for v, pair in _cuda_release_pairs(assets, "arm64") if v[0] == 13)
+    return min(candidates, key=lambda item: item[0], default=(None, None))[1]
 
 
 def compute_memory_ceiling_gb(*, os_name: str, total_ram_gb: float | None,

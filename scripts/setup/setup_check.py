@@ -115,6 +115,16 @@ def vulkan_install_backend_flags(nvidia: bool, rocm: bool) -> dict:
     return {"nvidia": nvidia, "rocm": rocm, "intel_xpu": False, "vulkan": True}
 
 
+def required_llamacpp_backend(system, qualification, nvidia, rocm, intel_linux):
+    if qualification and qualification["runtime"] == LLAMACPP:
+        return qualification["backend"]
+    if nvidia and system in {"Linux", "Windows"}:
+        return "cuda"
+    if system == "Linux":
+        return "rocm" if rocm else "xpu" if intel_linux else None
+    return None
+
+
 def llamacpp_backend_rebuild_warning(installed_backend: str | None, required_backend: str | None,
                                      *, qualification: bool) -> str:
     context = "qualification" if qualification else "setup"
@@ -124,12 +134,18 @@ def llamacpp_backend_rebuild_warning(installed_backend: str | None, required_bac
             "— it will be rebuilt")
 
 
+def missing_selected_llamacpp(selected: list[str], primary_ready: bool, vulkan_ready: bool) -> bool:
+    return (LLAMACPP in selected and not primary_ready) or (
+        LLAMACPP_VULKAN in selected and not vulkan_ready
+    )
+
+
 def llamacpp_install_action(required_backend: str | None, failure: str | None,
                             runtime_dir: Path) -> str:
     backend = {
-        "cuda": "CUDA", "rocm": "ROCm/HIP", "xpu": "Intel oneAPI/SYCL",
+        "cuda": "CUDA", "rocm": "ROCm/HIP", "xpu": "Intel oneAPI/SYCL", "vulkan": "Vulkan",
     }.get(required_backend or "", "CPU")
-    detail = f" Last failure: {failure}." if failure else ""
+    detail = f" Last failure: {failure.rstrip('.')}." if failure else ""
     return (f"Rerun setup to retry the managed llama.cpp {backend} build at "
             f"{runtime_dir}.{detail} No manual llama.cpp installation is required.")
 
@@ -563,16 +579,9 @@ def main() -> None:  # pragma: no cover - real interactive installer
 
     llamacpp_tools = llamacpp_install.find_tools(LLAMACPP_DIR, os_name)
     LLAMACPP_BIN = llamacpp_tools["llama-server"]
-    _required_llamacpp_backend = None
-    if _qualification_target and _qualification_target["runtime"] == LLAMACPP:
-        _required_llamacpp_backend = _qualification_target["backend"]
-    elif os_name == "Linux":
-        if nvidia_ok:
-            _required_llamacpp_backend = "cuda"
-        elif rocm_ok:
-            _required_llamacpp_backend = "rocm"
-        elif intel_linux:
-            _required_llamacpp_backend = "xpu"
+    _required_llamacpp_backend = required_llamacpp_backend(
+        os_name, _qualification_target, nvidia_ok, rocm_ok, intel_linux,
+    )
     _llamacpp_probe_env = oneapi_environment() if _required_llamacpp_backend == "xpu" else None
     _installed_llamacpp_backend = (
         probe_llamacpp_backend(LLAMACPP_BIN, env=_llamacpp_probe_env) if LLAMACPP_BIN else None
@@ -1156,6 +1165,7 @@ def main() -> None:  # pragma: no cover - real interactive installer
                 fail("llama.cpp Vulkan installed without its required benchmark tools")
                 issues.append("Repair the managed llama.cpp Vulkan toolset")
             else:
+                llamacpp_vulkan_found = True
                 ok("llama.cpp Vulkan installed successfully")
         else:
             fail("llama.cpp Vulkan installation failed")
@@ -1395,7 +1405,9 @@ def main() -> None:  # pragma: no cover - real interactive installer
         _gui_progress_status[0] = "complete" if not issues else "action_items"
         finish_setup_progress(_gui_progress_path, _gui_progress_status[0])
 
-    if qualification_setup_failed(args.qualification, issues):
+    if qualification_setup_failed(args.qualification, issues) or missing_selected_llamacpp(
+        selected_engines, llamacpp_found, llamacpp_vulkan_found,
+    ):
         raise SystemExit(1)
 
 

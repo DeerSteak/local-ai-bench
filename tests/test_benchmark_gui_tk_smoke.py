@@ -28,7 +28,7 @@ def test_benchmark_gui_builds_all_tabs_and_controller_wiring(monkeypatch):
     monkeypatch.setattr(benchmark_gui, "installed_engine_names", lambda: ["llamacpp"])
     monkeypatch.setattr(benchmark_gui, "get_engine", lambda _name: engine)
     monkeypatch.setattr(benchmark_gui, "build_model_inventory", lambda *_args: inventory.copy())
-    monkeypatch.setattr(benchmark_gui, "find_llamacpp_tool", lambda _name: None)
+    monkeypatch.setattr(benchmark_gui, "launcher_llamacpp_tools", lambda _engines: {})
     monkeypatch.setattr(
         benchmark_gui, "start_runtime_profile_load",
         lambda engines, hardware_profile, output_queue: output_queue.put(

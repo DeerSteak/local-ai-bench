@@ -206,3 +206,30 @@ def test_external_runtime_directory_symlink_is_not_managed(tmp_path, symlink_or_
     managed = tmp_path / "managed"
     symlink_or_skip(managed, external, directory=True)
     assert find_llamacpp_tool("llama-server", vendored_dir=managed, platform_name="Linux") is None
+
+
+def test_windows_launcher_uses_complete_vulkan_install_when_primary_absent(tmp_path, monkeypatch):
+    from scripts.runtime import llamacpp_tools as tools
+
+    primary = tmp_path / "llama.cpp"
+    vulkan = tmp_path / "llama.cpp-vulkan"
+    monkeypatch.setattr(tools.config, "LLAMACPP_DIR", primary)
+    monkeypatch.setattr(tools.config, "LLAMACPP_VULKAN_DIR", vulkan)
+    monkeypatch.setattr(tools.platform, "system", lambda: "Windows")
+    nested = vulkan / "bin"
+    nested.mkdir(parents=True)
+    for name in tools.LLAMACPP_TOOL_NAMES:
+        (nested / f"{name}.exe").touch()
+    available = ["llamacpp-vulkan", "openai-compatible"]
+    assert tools.launcher_llamacpp_tools(available) == {
+        name: str(nested / f"{name}.exe") for name in tools.LLAMACPP_TOOL_NAMES
+    }
+    assert not any(tools.launcher_llamacpp_tools(["llamacpp"]).values())
+    primary.mkdir()
+    for name in tools.LLAMACPP_TOOL_NAMES:
+        (primary / f"{name}.exe").touch()
+    assert tools.launcher_llamacpp_tools(available + ["llamacpp"])["llama-server"] == str(
+        primary / "llama-server.exe"
+    )
+    (nested / "llama-bench.exe").unlink()
+    assert not any(tools.launcher_llamacpp_tools(available).values())

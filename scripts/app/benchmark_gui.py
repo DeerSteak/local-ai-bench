@@ -50,7 +50,7 @@ from scripts.runtime.engines import (
     engine_display_name, engine_names, get_engine, installed_engine_names,
 )
 from scripts.runtime.engine_identity import engine_family
-from scripts.runtime.llamacpp_tools import find_llamacpp_tool
+from scripts.runtime.llamacpp_tools import launcher_llamacpp_tools
 from scripts.setup.model_inventory import build_model_inventory
 from scripts.app.engine_management import collect_engine_management
 from scripts.setup.runtime_update import (
@@ -476,9 +476,7 @@ def run_benchmark_gui() -> int:  # pragma: no cover — interactive desktop UI
         for name in available_engines
     }
     inventory, model_owners = merge_model_inventories(engine_inventories)
-    detected_tools = {name: find_llamacpp_tool(name) for name in (
-        "llama-server", "llama-bench", "llama-batched-bench",
-    )}
+    detected_tools = launcher_llamacpp_tools(available_engines)
     hardware_profile = Shared.build_profile()
     system_ram_gb = hardware_profile["ram_gb"]
     hardware_backend = hardware_profile["backend"]

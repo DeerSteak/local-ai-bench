@@ -77,6 +77,16 @@ def managed_llamacpp_tools(vendored_dir: Path, platform_name: str) -> dict[str, 
     return {}
 
 
+def launcher_llamacpp_tools(engines: list[str]) -> dict[str, str | None]:
+    from scripts.runtime.engine_identity import LLAMACPP, LLAMACPP_VULKAN
+
+    directory = (config.LLAMACPP_VULKAN_DIR
+                 if LLAMACPP_VULKAN in engines and LLAMACPP not in engines
+                 else config.LLAMACPP_DIR)
+    tools = managed_llamacpp_tools(directory, platform.system())
+    return {name: tools.get(name) for name in LLAMACPP_TOOL_NAMES}
+
+
 def find_nvcc(*, which_fn=shutil.which, exists_fn=None) -> str | None:
     """Path to nvcc, including a toolkit that was installed but never added to PATH."""
     on_path = which_fn("nvcc")

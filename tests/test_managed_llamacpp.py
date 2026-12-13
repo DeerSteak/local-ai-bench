@@ -220,3 +220,56 @@ def test_windows_arm_cuda_pair_must_match_driver_and_architecture(machine):
     assert select(data, "Windows", "AMD64", "cuda", max_cuda_version="13.5") == [assets[1], assets[3]]
     assert not select(data, "Windows", machine, "cuda", max_cuda_version="13.4")
     assert select(data, "Windows", machine, "vulkan") == [assets[2]]
+
+
+@pytest.mark.parametrize("driver,device,expected", [
+    (None, "CUDA0: RTX Spark N1X", True),
+    ("13.4", "CUDA0: RTX Spark N1X", True),
+    ("13.5", "CUDA0: RTX Spark N1X", True),
+    ("13.4", "Vulkan0: RTX Spark N1X", False),
+    (None, "", False),
+])
+def test_n1x_release_install_checks_cuda_before_replacing_runtime(tmp_path, driver, device, expected):
+    from zipfile import ZipFile
+    from scripts.runtime.llamacpp_tools import managed_llamacpp_tools
+
+    target = tmp_path / "llama.cpp"
+    target.mkdir()
+    (target / "old").touch()
+    names = ["llama-b13171-bin-win-cuda-13.5-arm64.zip", "cudart-llama-bin-win-cuda-13.5-arm64.zip"]
+    data = {"tag_name": "b13171", "assets": [
+        {"name": name, "browser_download_url": "https://example.test/" + name, "size": 100}
+        for name in names
+    ]}
+    downloads, probes, builds = [], [], []
+
+    def download(url, path, **kwargs):
+        downloads.append(path.name)
+        with ZipFile(path, "w") as archive:
+            if path.name == names[0]:
+                for tool in ("llama-server", "llama-bench", "llama-batched-bench"):
+                    archive.writestr(tool + ".exe", b"fixture")
+            else:
+                archive.writestr("cudart64_13.dll", b"fixture")
+        return path
+
+    def run(cmd, **kwargs):
+        assert Path(cmd[0]).with_name("cudart64_13.dll").is_file()
+        probes.append(cmd[1])
+        return SimpleNamespace(returncode=0, stdout="version: 13171" if cmd[1] == "--version" else device,
+                               stderr="")
+
+    def build(path, backend, **kwargs):
+        builds.append(backend)
+        return RuntimeUpdateResult(False, "Missing nvcc")
+
+    result = managed.install_managed_llamacpp(
+        target, "Windows", "ARM64", "cuda", release_fetcher=lambda: data,
+        max_cuda_version=driver, downloader=download, source_builder=build, run=run,
+    )
+    assert downloads == names
+    assert probes == ["--version", "--list-devices"] * (2 if expected else 1)
+    assert result.success is expected
+    assert builds == ([] if expected else ["cuda"])
+    assert bool(managed_llamacpp_tools(target, "Windows")) is expected
+    assert (target / "old").exists() != expected

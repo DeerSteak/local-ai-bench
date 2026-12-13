@@ -100,6 +100,13 @@ def install_managed_llamacpp(target: Path, system: str, machine: str, backend: s
             (warn or (lambda message: log(f"Warning: {message}")))(warning)
         assets = release_assets(release, system, machine, backend,
                                 max_cuda_version=max_cuda_version, rocm_version=rocm_version, os_release=os_release)
+        if system == "Windows" and backend == "cuda" and machine.lower() in {"arm64", "aarch64"}:
+            log(f"Windows Arm64 driver CUDA version: {max_cuda_version or 'unknown'}")
+            if not assets:
+                pair = hardware.arm64_cuda_probe_pair(release.get("assets", []), max_cuda_version)
+                if pair:
+                    log(f"Testing Arm64 CUDA {pair[2]} compatibility before source build ...")
+                    assets = list(pair[:2])
         validation = None
         if assets:
             try:

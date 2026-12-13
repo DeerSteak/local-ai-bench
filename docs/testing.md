@@ -139,6 +139,8 @@ The workload tests emphasize the pure behavior behind orchestration: context pla
 | CUDA toolkit plan gating and install execution | [test_cuda_install.py](../tests/test_cuda_install.py) |
 | vLLM platform support, interpreter resolution, install commands, and cached shard completeness | [test_vllm_install.py](../tests/test_vllm_install.py) |
 | Managed runtime update validation, replacement, rollback, and cancellation | [test_runtime_update.py](../tests/test_runtime_update.py) |
+| Windows Arm64 CUDA archive selection, staging, device validation, and rollback | [test_managed_llamacpp.py](../tests/test_managed_llamacpp.py), [test_hardware.py](../tests/test_hardware.py), [test_setup_check.py](../tests/test_setup_check.py) |
+| Selected llama.cpp installation failures and Vulkan-only launcher discovery | [test_setup_check.py](../tests/test_setup_check.py), [test_llamacpp_tools.py](../tests/test_llamacpp_tools.py), [test_benchmark_gui_tk_smoke.py](../tests/test_benchmark_gui_tk_smoke.py) |
 | Engine picker defaults, disabled engines, install fan-out | [test_engine_selection.py](../tests/test_engine_selection.py) |
 | Atomic results, run/recovery state, terminal-history retention, and 4.1 compatibility | [test_result_store.py](../tests/test_result_store.py), [test_result_compatibility.py](../tests/test_result_compatibility.py) with immutable fixtures in `tests/fixtures/` |
 | Serializable plan identity and redaction | [test_run_plan.py](../tests/test_run_plan.py) |

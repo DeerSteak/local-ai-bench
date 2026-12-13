@@ -536,3 +536,16 @@ def test_rtx_spark_split_uses_only_gpu_partition(allocated):
     )
     assert ceiling == allocated - hardware.VRAM_RESERVE_GB
     assert not hardware.model_fits(f"{allocated} GB", ceiling)
+
+
+def test_arm64_cuda_probe_requires_complete_matching_cuda_13_archives():
+    assets = [{"name": f"{prefix}-bin-win-cuda-{version}-{arch}.zip"}
+              for prefix in ("llama-b13171", "cudart-llama")
+              for version, arch in (("13.5", "arm64"), ("13.6", "arm64"), ("13.1", "x64"),
+                                    ("12.4", "arm64"), ("14.0", "arm64"), ("13..2", "arm64"))]
+    probe = hardware.arm64_cuda_probe_pair
+    assert probe(assets, None)[2] == "13.5"
+    assert probe(assets, "13.3")[2] == "13.5"
+    assert probe(assets[:6], None) is None
+    assert probe(assets, "12.9") is None
+    assert probe(assets, "invalid") is None

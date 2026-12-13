@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from scripts.setup.setup_check import (
-    accessible_file, llamacpp_backend_rebuild_warning, llamacpp_install_action,
+    accessible_file, llamacpp_backend_rebuild_warning, llamacpp_install_action, missing_selected_llamacpp,
     running_comfyui_checkpoints_visible, vulkan_install_backend_flags,
 )
 
@@ -59,3 +59,34 @@ def test_running_comfyui_visibility_treats_an_unknown_loader_as_unavailable():
     assert running_comfyui_checkpoints_visible(
         [model], {"future.safetensors"}, urlopen=lambda *_args, **_kwargs: response,
     ) is None
+
+
+def test_selected_llamacpp_runtime_must_be_ready_before_offering_benchmark():
+    both = ["llamacpp", "llamacpp-vulkan"]
+    assert missing_selected_llamacpp(["llamacpp"], False, True)
+    assert missing_selected_llamacpp(["llamacpp-vulkan"], True, False)
+    assert missing_selected_llamacpp(both, True, False)
+    assert missing_selected_llamacpp(both, False, True)
+    assert not missing_selected_llamacpp(both, True, True)
+    assert not missing_selected_llamacpp(["llamacpp-vulkan"], False, True)
+    assert not missing_selected_llamacpp(["llamacpp"], True, False)
+    assert not missing_selected_llamacpp(["vllm"], False, False)
+
+
+def test_vulkan_install_failure_identifies_runtime(tmp_path):
+    assert "Vulkan" in llamacpp_install_action("vulkan", "failed", tmp_path)
+
+
+def test_required_backend_identifies_windows_cuda_and_respects_qualification():
+    from scripts.setup.setup_check import required_llamacpp_backend as backend
+
+    assert backend("Windows", None, True, False, False) == "cuda"
+    assert backend("Windows", None, False, False, False) is None
+    assert backend("Linux", None, True, True, True) == "cuda"
+    assert backend("Linux", None, False, True, True) == "rocm"
+    assert backend("Linux", None, False, False, True) == "xpu"
+    assert backend("Linux", None, False, False, False) is None
+    target = {"runtime": "llamacpp", "backend": "cpu"}
+    assert backend("Windows", target, True, False, False) == "cpu"
+    action = llamacpp_install_action("cuda", "Missing nvcc.", Path("llama.cpp"))
+    assert "CUDA build" in action and "nvcc.." not in action
