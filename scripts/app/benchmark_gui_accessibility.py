@@ -33,6 +33,12 @@ def focus_in_order(widgets, current, *, reverse: bool) -> str:
     return "break"
 
 
+def _reverse_tab_sequences(widget) -> tuple[str, ...]:
+    if widget.tk.call("tk", "windowingsystem") == "x11":
+        return ("<Shift-Tab>", "<ISO_Left_Tab>")
+    return ("<Shift-Tab>",)
+
+
 def configure_explicit_tab_order(widgets) -> None:
     ordered = list(widgets)
     for widget in ordered:
@@ -42,7 +48,7 @@ def configure_explicit_tab_order(widgets) -> None:
                 controls, event.widget, reverse=False,
             ),
         )
-        for sequence in ("<Shift-Tab>", "<ISO_Left_Tab>"):
+        for sequence in _reverse_tab_sequences(widget):
             widget.bind(
                 sequence, lambda event, controls=ordered: focus_in_order(
                     controls, event.widget, reverse=True,
@@ -94,8 +100,8 @@ def configure_keyboard_accessibility(root, ttk) -> None:
     _prepend_style_map(style, "TButton", "background", "disabled", DISABLED_BACKGROUND)
 
     root.bind_all("<Tab>", lambda event: focus_relative(event.widget, reverse=False))
-    root.bind_all("<Shift-Tab>", lambda event: focus_relative(event.widget, reverse=True))
-    root.bind_all("<ISO_Left_Tab>", lambda event: focus_relative(event.widget, reverse=True))
+    for sequence in _reverse_tab_sequences(root):
+        root.bind_all(sequence, lambda event: focus_relative(event.widget, reverse=True))
     for widget_class in ("TButton", "TCheckbutton", "TRadiobutton"):
         root.bind_class(widget_class, "<space>", lambda event: invoke_control(event.widget))
         root.bind_class(widget_class, "<KeyRelease-space>", lambda _event: "break")

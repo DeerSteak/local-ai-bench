@@ -1,6 +1,11 @@
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
+
 from scripts.app.benchmark_gui_accessibility import (
     clear_notebook_focus, configure_explicit_tab_order, focus_in_order, focus_relative,
-    invoke_control, mark_notebook_focus,
+    configure_keyboard_accessibility, invoke_control, mark_notebook_focus,
 )
 
 
@@ -105,11 +110,31 @@ def test_explicit_tab_order_skips_hidden_and_disabled_controls():
     assert last.focused
 
 
-def test_explicit_tab_order_marks_and_binds_every_control():
-    widgets = [OrderedWidget(), OrderedWidget()]
+@pytest.mark.parametrize("backend", ["win32", "aqua", "x11"])
+def test_reverse_tab_bindings_for_launcher_and_explicit_controls(backend):
+    root = Mock()
+    root.tk.call.return_value = backend
+    ttk = Mock()
+    ttk.Style.return_value.map.return_value = []
+    bindings = {}
+    root.bind_all.side_effect = bindings.__setitem__
+    widgets = [OrderedWidget() for _ in range(3)]
+    for widget in widgets:
+        widget.tk = root.tk
+    widgets[0].previous = widgets[-1]
 
+    configure_keyboard_accessibility(root, ttk)
     configure_explicit_tab_order(widgets)
 
+    expected = {"<Tab>", "<Shift-Tab>"}
+    if backend == "x11":
+        expected.add("<ISO_Left_Tab>")
+    root.tk.call.assert_called_with("tk", "windowingsystem")
+    assert set(bindings) == expected
     assert all(widget.options == {"takefocus": True} for widget in widgets)
-    assert all(set(widget.bindings) == {"<Tab>", "<Shift-Tab>", "<ISO_Left_Tab>"}
-               for widget in widgets)
+    assert all(set(widget.bindings) == expected for widget in widgets)
+    for callbacks in (bindings, widgets[0].bindings):
+        for sequence in expected - {"<Tab>"}:
+            widgets[-1].focused = False
+            assert callbacks[sequence](SimpleNamespace(widget=widgets[0])) == "break"
+            assert widgets[-1].focused

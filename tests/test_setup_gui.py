@@ -324,8 +324,10 @@ def test_setup_wizard_installs_keyboard_navigation(monkeypatch):
         widgets = descendants(root)
         observed["bindings"] = {
             sequence: bool(root.bind_all(sequence))
-            for sequence in ("<Tab>", "<Shift-Tab>", "<ISO_Left_Tab>")
+            for sequence in ("<Tab>", "<Shift-Tab>")
         }
+        if root.tk.call("tk", "windowingsystem") == "x11":
+            assert root.bind_all("<ISO_Left_Tab>")
         observed["space_bindings"] = {
             widget_class: bool(root.bind_class(widget_class, "<space>"))
             for widget_class in ("TButton", "TCheckbutton", "TRadiobutton")
@@ -366,7 +368,7 @@ def test_setup_wizard_installs_keyboard_navigation(monkeypatch):
         memory_ceiling_gb=32.0, detected_comfyui=None, cleanup_names=[],
     ) is None
     assert observed == {
-        "bindings": {"<Tab>": True, "<Shift-Tab>": True, "<ISO_Left_Tab>": True},
+        "bindings": {"<Tab>": True, "<Shift-Tab>": True},
         "space_bindings": {"TButton": True, "TCheckbutton": True, "TRadiobutton": True},
         "navigation": {"Back", "Next", "Cancel"},
         "visible_labelled_models": True,

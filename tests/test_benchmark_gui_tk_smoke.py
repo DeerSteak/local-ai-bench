@@ -83,9 +83,11 @@ def test_benchmark_gui_builds_all_tabs_and_controller_wiring(monkeypatch):
             sequence: bool(root.bind_all(sequence))
             for sequence in (
                 "<MouseWheel>", "<Button-4>", "<Button-5>", "<Tab>",
-                "<Shift-Tab>", "<ISO_Left_Tab>",
+                "<Shift-Tab>",
             )
         }
+        if root.tk.call("tk", "windowingsystem") == "x11":
+            assert root.bind_all("<ISO_Left_Tab>")
         observed["space_bindings"] = {
             widget_class: bool(root.bind_class(widget_class, "<space>"))
             for widget_class in ("TButton", "TCheckbutton", "TRadiobutton")
@@ -103,7 +105,7 @@ def test_benchmark_gui_builds_all_tabs_and_controller_wiring(monkeypatch):
         "tabs": ["Configuration", "Run Log", "Result History", "Engine Management"],
         "bindings": {
             "<MouseWheel>": True, "<Button-4>": True, "<Button-5>": True,
-            "<Tab>": True, "<Shift-Tab>": True, "<ISO_Left_Tab>": True,
+            "<Tab>": True, "<Shift-Tab>": True,
         },
         "space_bindings": {"TButton": True, "TCheckbutton": True, "TRadiobutton": True},
         "engine_actions": [
