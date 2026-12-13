@@ -104,6 +104,9 @@ echo   OK  Venv created
 
 set VENV_PYTHON=%VENV_DIR%\Scripts\python.exe
 
+%VENV_PYTHON% -m scripts.setup.windows_build_tools
+if errorlevel 1 exit /b 1
+
 :: ── 3. Base Python dependencies ───────────────────────────────────────────────
 :: setup_check.py imports third-party packages at module level, so a fresh venv needs
 :: them before it can start; its own later install then refreshes them.

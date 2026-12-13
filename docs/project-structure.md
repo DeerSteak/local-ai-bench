@@ -16,6 +16,7 @@ The dashboard's `src/utils/energyAnalysis.ts` prepares recorded efficiency and j
 | `Setup Local AI Bench.desktop` | Double-clickable Linux desktop launcher for the graphical setup wizard |
 | `Setup Local AI Bench.bat` | Double-clickable Windows launcher for the graphical setup wizard |
 | `setup.bat` | One-shot setup for Windows |
+| `scripts/setup/windows_build_tools.py` | Native Windows Arm64 compiler and SDK bootstrap before pip |
 | `Run Local AI Bench.command` | Double-clickable macOS launcher for the graphical benchmark screen |
 | `Run Local AI Bench.desktop` | Double-clickable Linux desktop launcher for the graphical benchmark screen |
 | `Run Local AI Bench.bat` | Double-clickable Windows launcher for the graphical benchmark screen |

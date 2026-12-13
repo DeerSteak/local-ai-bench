@@ -133,6 +133,7 @@ The workload tests emphasize the pure behavior behind orchestration: context pla
 | ComfyUI setup services and directory transactions | [test_comfyui_assets.py](../tests/test_comfyui_assets.py), [test_comfyui_install.py](../tests/test_comfyui_install.py), [test_comfyui_runtime.py](../tests/test_comfyui_runtime.py), [test_directory_transaction.py](../tests/test_directory_transaction.py) |
 | Versioned setup configuration and path handoff | [test_setup_config.py](../tests/test_setup_config.py) |
 | Setup wizard defaults and plan validation | [test_setup_gui.py](../tests/test_setup_gui.py) |
+| Windows Arm64 compiler detection, installation, and verification before pip | [test_windows_build_tools.py](../tests/test_windows_build_tools.py) |
 | Setup console, discovery, coordinator safety, credentials, and llama.cpp installation | [test_setup_console.py](../tests/test_setup_console.py), [test_setup_discovery.py](../tests/test_setup_discovery.py), [test_setup_coordinator_structure.py](../tests/test_setup_coordinator_structure.py), [test_hf_credentials.py](../tests/test_hf_credentials.py), [test_llamacpp_install.py](../tests/test_llamacpp_install.py) |
 | CUDA toolkit plan gating and install execution | [test_cuda_install.py](../tests/test_cuda_install.py) |
 | vLLM platform support, interpreter resolution, install commands, and cached shard completeness | [test_vllm_install.py](../tests/test_vllm_install.py) |
