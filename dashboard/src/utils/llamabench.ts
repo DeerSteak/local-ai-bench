@@ -22,6 +22,28 @@ export function llamaBenchDecodeEntries(modelData: JsonRecord[string]): JsonReco
     (entry.n_prompt ?? 0) === 0 && (entry.n_gen ?? 0) > 0 && (entry.n_depth ?? 0) > 0);
 }
 
+export function llamaBenchSizes(files: ResultsFile[]): number[] {
+  const sizes = new Set<number>([128, 512]);
+  for (const file of files)
+    for (const [, model] of entriesOf(file.data.llamabench))
+      for (const entry of llamaBenchDecodeEntries(model))
+        if (Number.isInteger(entry?.n_gen) && entry.n_gen > 0) sizes.add(entry.n_gen);
+  return [...sizes].sort((a, b) => a - b);
+}
+
+export function filterLlamaBenchCharts(files: ResultsFile[], hidden: number[]): ResultsFile[] {
+  if (!hidden.length) return files;
+  return files.map(file => {
+    const llamabench = Object.fromEntries(entriesOf(file.data.llamabench).map(([key, model]) => [
+      key, {
+        ...model,
+        decode_entries: llamaBenchDecodeEntries(model).filter(entry => !hidden.includes(entry.n_gen)),
+      },
+    ]));
+    return { ...file, data: { ...file.data, llamabench } };
+  });
+}
+
 export function llamaBenchHasCombinedOnly(modelData: JsonRecord[string]): boolean {
   return llamaBenchPrefillEntries(modelData).length === 0
     && llamaBenchDecodeEntries(modelData).length === 0

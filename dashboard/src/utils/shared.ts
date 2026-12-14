@@ -402,6 +402,23 @@ export function hasValueOrStatus(rows: ChartRow[], key: string): boolean {
   return rows.some(r => r[key] != null || r[`_status_${key}`] != null);
 }
 
+export function canGroupCharts(section: string): boolean {
+  return !["accuracy", "concurrency_tool", "concurrency_chat", "sustained", "llm_cache_comparison"].includes(section);
+}
+
+export function reportingSystemCount(rows: ChartRow[], configs: { dataKey: string }[], xKey: string): number {
+  if (xKey === "systemLabel")
+    return rows.filter(row => configs.some(({ dataKey }) => Number.isFinite(row[dataKey]))).length;
+
+  // Multiple series (such as tg128 and tg512) can belong to the same file.
+  const systems = new Set<string>();
+  for (const { dataKey } of configs) {
+    const system = /^f(\d+)(?:_|$)/.exec(dataKey)?.[1];
+    if (system && rows.some(row => Number.isFinite(row[dataKey]))) systems.add(system);
+  }
+  return systems.size;
+}
+
 export function configsWithValues<T extends { dataKey: string }>(configs: T[], rows: ChartRow[]): T[] {
   return configs.filter(config => rows.some(row => row[config.dataKey] != null));
 }

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  externalServerSummary, dashboardEngineVersion, parseJSON, parseResultsJSON, readNamedJSONSource, getRunReliabilityWarning,
+  reportingSystemCount, canGroupCharts, externalServerSummary, dashboardEngineVersion, parseJSON, parseResultsJSON, readNamedJSONSource, getRunReliabilityWarning,
   getLlamaBenchMethodologyWarning,
   getConversationTTFTMethodologyWarning, getGpuSplitMethodologyWarning,
   getNoRepackMethodologyWarning,
@@ -768,5 +768,30 @@ describe("OpenAI Compatible results", () => {
   it("tolerates missing metadata and leaves older engine results alone", () => {
     expect(externalServerSummary({engine: "openai-compatible", data: {}})).toContain("Served model");
     expect(externalServerSummary({engine: "vllm", data: {}})).toBeNull();
+  });
+});
+
+describe("model chart PNG coverage", () => {
+  it("counts distinct files with visible finite series across different checkpoints", () => {
+    const rows = [
+      { f0_tg128: 12, f0_tg512: 10, f1_tg128: null, f2: Infinity },
+      { f1_tg512: 8, f2: NaN, f3: "9", f4: 0 },
+    ];
+    const configs = ["f0_tg128", "f0_tg512", "f1_tg128", "f2", "f3", "f4"].map(dataKey => ({ dataKey }));
+    expect(reportingSystemCount(rows, configs, "promptLabel")).toBe(2);
+    expect(reportingSystemCount(rows, [...configs, { dataKey: "f1_tg512" }], "promptLabel")).toBe(3);
+  });
+
+  it("counts bar rows independently of labels and excludes placeholders", () => {
+    const rows = [{ systemLabel: "same", a: 0 }, { systemLabel: "same", b: 4 },
+      { systemLabel: "other", _status_a: "Skipped", a: null }];
+    expect(reportingSystemCount(rows, [{ dataKey: "a" }, { dataKey: "b" }], "systemLabel")).toBe(2);
+  });
+
+  it("limits the option to tabs with grouping controls", () => {
+    expect(canGroupCharts("llamabench")).toBe(true);
+    expect(canGroupCharts("images")).toBe(true);
+    for (const section of ["accuracy", "concurrency_chat", "concurrency_tool", "llm_cache_comparison", "sustained"])
+      expect(canGroupCharts(section)).toBe(false);
   });
 });

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  llamaBenchSizes, filterLlamaBenchCharts,
   llamaBenchPromptLabel,
   llamaBenchPrefillEntries,
   llamaBenchDecodeEntries,
@@ -176,5 +177,36 @@ describe("flattenLlamaBenchData", () => {
         skip_detail: "boom",
       },
     ]);
+  });
+});
+
+describe("llama-bench decode size controls", () => {
+  it.each([128, 512])("renders only tg%i as solid in both groupings", size => {
+    const files = filterLlamaBenchCharts([fileA], [size === 128 ? 512 : 128]);
+    const models = ["m1", "m2"];
+    const data = buildLlamaBenchDecodeLineData(files, "m1");
+    const system = buildLlamaBenchDecodeLineDataByModel(files[0], models);
+    const configs = [
+      ...buildLlamaBenchDecodeLineConfigs(files, "m1", data),
+      ...buildLlamaBenchDecodeLineConfigsByModel(files[0], models, system),
+    ];
+    expect(configs).toHaveLength(size === 128 ? 3 : 2);
+    for (const config of configs) {
+      expect(config.dataKey.endsWith(`_tg${size}`)).toBe(true);
+      expect(config.strokeDasharray).toBeUndefined();
+    }
+    expect(buildLlamaBenchDecodeLineData([fileA], "m1")[0]).toHaveProperty("f0_tg512", 75);
+  });
+
+  it("preserves legacy prefill and removes hidden depths without changing source data", () => {
+    const files = [{ ...fileA, data: { llamabench: {
+      m1: { entries: [prefill(512, 80), decode(512, 256, 30), decode(2048, 512, 25)] },
+    } } }];
+    expect(llamaBenchSizes(files)).toEqual([128, 256, 512]);
+    expect(filterLlamaBenchCharts(files, [])).toBe(files);
+    const filtered = filterLlamaBenchCharts(files, [256, 512]);
+    expect(buildLlamaBenchDecodeLineData(filtered, "m1")).toEqual([]);
+    expect(buildLlamaBenchPrefillLineData(filtered, "m1")).toEqual([{ promptLabel: "0.5K", f0: 80 }]);
+    expect(llamaBenchSizes([])).toEqual([128, 512]);
   });
 });

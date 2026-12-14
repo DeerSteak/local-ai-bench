@@ -1,6 +1,6 @@
 import { LineChart, Line, BarChart, Bar, Cell, LabelList, Rectangle, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { useContext, useEffect, useState } from "react";
-import { measuredCategoryAxisWidth, prepareOrderedBarGroupData, fmt, formatAxisTick } from "../../utils/shared";
+import { reportingSystemCount, measuredCategoryAxisWidth, prepareOrderedBarGroupData, fmt, formatAxisTick } from "../../utils/shared";
 import type { JsonRecord } from "../../utils/shared";
 import { CATEGORY_COLORS } from "../../constants";
 import type { ChartRow } from "../../types";
@@ -42,7 +42,8 @@ export function ChartCard({ title, modelName = null, data, lineConfigs, xKey, xL
   const effectiveYLabel = deltaMode ? "Baseline-relative performance (%)" : yLabel;
   const yTickFormatter = (v: number) => formatAxisTick(v, effectiveUnit);
   return (
-    <div className="card chart-card" style={{ position: "relative" }} data-chart-name={chartName} data-chart-model={chartModel || ""}>
+    <div className="card chart-card" style={{ position: "relative" }} data-chart-name={chartName} data-chart-model={chartModel || ""}
+      data-reporting-systems={reportingSystemCount(data, lineConfigs, xKey)}>
       <ExternalServerNote />
       <div className={styles.chartHeader}>
         {modelName && <div className={styles.chartModelName}>{modelName}</div>}
@@ -216,7 +217,8 @@ export function GroupedBarCard({ title, modelName = null, data, barConfigs, xKey
     dataKey: config.dataKey, value: config.name, color: config.fill,
   }));
   return (
-    <div className="card chart-card" style={{ position: "relative" }} data-chart-name={chartName} data-chart-model={chartModel || ""}>
+    <div className="card chart-card" style={{ position: "relative" }} data-chart-name={chartName} data-chart-model={chartModel || ""}
+      data-reporting-systems={reportingSystemCount(data, barConfigs, xKey)}>
       <ExternalServerNote />
       <div className={styles.chartHeader}>
         {modelName && <div className={styles.chartModelName}>{modelName}</div>}

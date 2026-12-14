@@ -33,3 +33,16 @@
   border-radius: 2px;
   flex-shrink: 0;
 }
+
+.items:has(> .systemItem:nth-child(4):last-child svg) {
+  column-gap: 10px;
+}
+
+.items:has(> .systemItem:nth-child(4):last-child svg) > .systemItem {
+  font-size: 13px;
+  gap: 4px;
+}
+
+.items:has(> .systemItem:nth-child(4):last-child svg) > .systemItem svg {
+  width: 18px;
+}

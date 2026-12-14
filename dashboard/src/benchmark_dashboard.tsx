@@ -2,7 +2,7 @@ import { ExternalServerContext } from "./components/ExternalServerContext";
 import { externalServerSummary } from "./utils/shared";
 import React, { useState, useCallback, useMemo, useRef, useEffect } from "react";
 import html2canvas from "html2canvas";
-import { dashboardEngineVersion, readNamedJSONSource, sanitizeForFilename, filesForSection, getRunReliabilityWarning, getLlamaBenchMethodologyWarning, getConversationTTFTMethodologyWarning, getGpuSplitMethodologyWarning, getNoRepackMethodologyWarning, getCrossEngineWeightsWarning, getMemoryTelemetryMethodologyWarning } from "./utils/shared";
+import { canGroupCharts, dashboardEngineVersion, readNamedJSONSource, sanitizeForFilename, filesForSection, getRunReliabilityWarning, getLlamaBenchMethodologyWarning, getConversationTTFTMethodologyWarning, getGpuSplitMethodologyWarning, getNoRepackMethodologyWarning, getCrossEngineWeightsWarning, getMemoryTelemetryMethodologyWarning } from "./utils/shared";
 import { isTrialSetArtifact, trialArtifactLoadMode } from "./utils/trials";
 import { isRecommendationArtifact, recommendationArtifactLoadMode } from "./utils/recommendations";
 import { isVariantComparisonArtifact, variantArtifactLoadMode } from "./utils/variants";
@@ -16,6 +16,7 @@ import { MAX_FILES } from "./constants";
 import type { DisplayFile, SortConfig } from "./types";
 import type { NamedTextSource, ParsedNamedSource } from "./utils/shared";
 import Header from "./components/Header";
+import { filterLlamaBenchCharts } from "./utils/llamabench";
 import Controls from "./components/Controls";
 import ChartPanel from "./components/ChartPanel";
 import EnergyAnalysisPanel from "./components/panels/EnergyAnalysisPanel";
@@ -46,11 +47,13 @@ export default function Dashboard() {
   const [chartStyle, setChartStyle] = useState("bar");
   const [groupBy, setGroupBy] = useState("model");
   const [combineEnergySystems, setCombineEnergySystems] = useState(true);
+  const [hiddenTg, setHiddenTg] = useState<number[]>([]);
   const [sizeSplit, setSizeSplit] = useState("tiers");
   const [chartWidth, setChartWidth] = useState(708);
   const [hostnameOverrides, setHostnameOverrides] = useState<Record<string, string>>({});
   const [logoSrc, setLogoSrc] = useState<string | null>(null);
   const [logoDragOver, setLogoDragOver] = useState(false);
+  const [completeOnly, setCompleteOnly] = useState(false);
   const [saving, setSaving] = useState(false);
   const [filenameSuffix, setFilenameSuffix] = useState("");
   const [fileError, setFileError] = useState("");
@@ -99,9 +102,12 @@ export default function Dashboard() {
 
   const effectiveFilesRef = useRef(effectiveFiles);
   useEffect(() => { effectiveFilesRef.current = effectiveFiles; }, [effectiveFiles]);
-  const chartFiles = useMemo(
+  const comparisonFiles = useMemo(
     () => applyBaselineDeltas(effectiveFiles, baselineId), [effectiveFiles, baselineId],
   );
+  const chartFiles = useMemo(() => section === "llamabench"
+    ? filterLlamaBenchCharts(comparisonFiles, hiddenTg)
+    : comparisonFiles, [section, comparisonFiles, hiddenTg]);
   const accuracySettingsWarning = useMemo(
     () => getAccuracySettingsWarning(effectiveFiles),
     [effectiveFiles],
@@ -260,17 +266,26 @@ export default function Dashboard() {
     reader.readAsDataURL(file);
   }, []);
 
+  const systemCount = effectiveFiles.length;
+  const showExportFilter = groupBy === "model" && systemCount > 1 && canGroupCharts(section);
+  const requireAllSystems = showExportFilter && completeOnly;
   const saveChart = useCallback(async () => {
     if (saving) return;
     setSaving(true);
     try {
       setFileError("");
       await document.fonts.ready;
-      const runCards = summaryRef.current
+      const runCards = !requireAllSystems && summaryRef.current
         ? [...summaryRef.current.querySelectorAll<HTMLElement>("[data-spec-card]")] : [];
-      const chartCards = chartRef.current
+      const visibleCharts = chartRef.current
         ? [...chartRef.current.querySelectorAll<HTMLElement>("[data-chart-name]")] : [];
-      if (!runCards.length && !chartCards.length) return;
+      const chartCards = requireAllSystems
+        ? visibleCharts.filter(card => Number(card.dataset.reportingSystems) === systemCount)
+        : visibleCharts;
+      if (!runCards.length && !chartCards.length) {
+        if (requireAllSystems) setFileError("No charts have results from every loaded system.");
+        return;
+      }
       const runCardNames = runCards.map((card, index) => card.dataset.specName || `run-${index + 1}`);
       const exportCount = runCards.length + chartCards.length;
       let exported = 0;
@@ -306,7 +321,7 @@ export default function Dashboard() {
     } finally {
       setSaving(false);
     }
-  }, [saving, filenameSuffix, section, accuracyTest]);
+  }, [saving, filenameSuffix, section, accuracyTest, requireAllSystems, systemCount]);
 
   const saveSpecCards = useCallback(async () => {
     if (!summaryRef.current || savingSpecCard) return;
@@ -543,6 +558,7 @@ export default function Dashboard() {
         allEmbedModels={allEmbedModels} enabledEmbedModels={enabledEmbedModels} onToggleEmbedModel={toggleEmbedModel}
         chartStyle={chartStyle} setChartStyle={setChartStyle}
         groupBy={groupBy} setGroupBy={setGroupBy}
+        hiddenTg={hiddenTg} setHiddenTg={setHiddenTg}
         sizeSplit={sizeSplit} setSizeSplit={setSizeSplit}
         chartWidth={chartWidth} setChartWidth={setChartWidth}
         files={displayFiles} hostnameOverrides={hostnameOverrides} onUpdateHostnameOverride={updateHostnameOverride}
@@ -551,6 +567,7 @@ export default function Dashboard() {
         onLogoDrop={handleLogoDrop}
         onLogoDragOver={handleLogoDragOver}
         onLogoDragLeave={handleLogoDragLeave}
+        completeOnly={showExportFilter ? completeOnly : null} setCompleteOnly={setCompleteOnly}
         saving={saving} onSaveChart={saveChart}
         filenameSuffix={filenameSuffix} setFilenameSuffix={setFilenameSuffix}
         baselineId={baselineId} setBaselineId={setBaselineId}

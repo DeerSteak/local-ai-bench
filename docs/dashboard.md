@@ -114,7 +114,7 @@ Each loaded file's header row carries a `v<version>` badge showing the suite ver
 
 The backend badge identifies the inference backend actually exposed by the selected engine build. This can differ from the machine's physical GPU family—for example, the standard Windows llama.cpp package reports Vulkan on AMD hardware and on NVIDIA hardware without a driver new enough for any prebuilt CUDA build, while Intel Arc uses its SYCL package and reports XPU. The raw results retain the physical classification separately as `profile.hardware_backend`.
 
-**llama-bench → Decode Throughput.** `llama-bench`'s generation `avg_ts` after prefilling the KV cache to each configured pp depth, with one series per tg length. Higher is better. This isolates generation speed from prompt processing and shows how decode throughput changes as context grows. When grouped by model, each comparison legend places the tg length on its own line beneath the host details.
+**llama-bench → Decode Throughput.** `llama-bench`'s generation `avg_ts` after prefilling the KV cache to each configured pp depth, with one series per tg length. Use **Decode Sizes** to toggle tg128 and tg512 in either grouping. A single selected size uses solid lines. Clear both to show only prompt processing for standard runs. These controls affect the throughput charts only. Higher is better. This isolates generation speed from prompt processing and shows how decode throughput changes as context grows. When grouped by model, each comparison legend places the tg length on its own line beneath the host details.
 
 **llama-bench → Prompt Processing Throughput.** `llama-bench`'s standalone prompt-processing `avg_ts` at each configured pp size. Higher is better. This measures how quickly the model ingests a prompt, independently of subsequent generation.
 
@@ -175,7 +175,9 @@ The selection and workspace bundle contain no source directory paths. **HTML rep
 
 ## Exporting
 
-Drop a logo image onto the **Logo** drop zone to embed it in the bottom-right corner of every chart. Click **Save PNG** to export all visible charts as individual files:
+With multiple files and **Group By → Model**, select **Only charts with all systems** under **Export** to save only charts where every loaded file contributes at least one plotted numeric result. Systems can report different checkpoints. Skips and missing values do not count. This option skips run cards and leaves the displayed charts and separate **Spec Card** export unchanged.
+
+Drop a logo image onto the **Logo** drop zone to embed it in the bottom-right corner of every chart. By default, **Save PNGs** exports run cards and all visible charts as individual files:
 
 ```
 llama3.1-8b-q4_tps.png

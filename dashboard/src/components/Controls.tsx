@@ -1,10 +1,11 @@
 import { useRef } from "react";
 import { SECTIONS, SECTION_LABELS, FILE_COLORS, ACCURACY_TESTS, ACCURACY_TEST_LABELS } from "../constants";
 import {
-  modelLabel, imageModelLabel, embedModelLabel,
+  canGroupCharts, modelLabel, imageModelLabel, embedModelLabel,
   getModelColor, getImageModelColor, getEmbedModelColor, sanitizeForFilename, lookup,
 } from "../utils/shared";
 import type { DisplayFile } from "../types";
+import { llamaBenchSizes } from "../utils/llamabench";
 import styles from "./Controls.module.css";
 
 export default function Controls({
@@ -15,12 +16,12 @@ export default function Controls({
   allEmbedModels, enabledEmbedModels, onToggleEmbedModel,
   chartStyle, setChartStyle,
   groupBy, setGroupBy,
-  sizeSplit, setSizeSplit,
+  sizeSplit, setSizeSplit, hiddenTg, setHiddenTg,
   chartWidth, setChartWidth,
   files, hostnameOverrides, onUpdateHostnameOverride,
   logoSrc, setLogoSrc,
   logoDragOver, onLogoDrop, onLogoDragOver, onLogoDragLeave,
-  saving, onSaveChart,
+  saving, onSaveChart, completeOnly, setCompleteOnly,
   filenameSuffix, setFilenameSuffix,
   baselineId, setBaselineId,
   savingSpecCard, onSaveSpecCard,
@@ -32,6 +33,7 @@ export default function Controls({
   allEmbedModels: string[], enabledEmbedModels: Set<string>, onToggleEmbedModel: (m: string) => void,
   chartStyle: string, setChartStyle: (s: string) => void,
   groupBy: string, setGroupBy: (s: string) => void,
+  hiddenTg: number[], setHiddenTg: (sizes: number[]) => void,
   sizeSplit: string, setSizeSplit: (s: string) => void,
   chartWidth: number, setChartWidth: (n: number) => void,
   files: DisplayFile[], hostnameOverrides: Record<string, string>,
@@ -39,6 +41,7 @@ export default function Controls({
   logoSrc: string | null, setLogoSrc: (s: string | null) => void,
   logoDragOver: boolean, onLogoDrop: (e: React.DragEvent) => void,
   onLogoDragOver: (e: React.DragEvent) => void, onLogoDragLeave: (e: React.DragEvent) => void,
+  completeOnly: boolean | null, setCompleteOnly: (value: boolean) => void,
   saving: boolean, onSaveChart: () => void,
   filenameSuffix: string, setFilenameSuffix: (s: string) => void,
   baselineId: string | null, setBaselineId: (id: string | null) => void,
@@ -93,7 +96,7 @@ export default function Controls({
         </div>
       )}
 
-      {section !== "accuracy" && !isConcurrency && !isSustained && !isCacheComparison && (
+      {canGroupCharts(section) && (
         <div className={styles.dividerGroup}>
           <div className={styles.controlLabel}>Group By</div>
           <div style={{ display: "flex", gap: 6 }}>
@@ -102,6 +105,22 @@ export default function Controls({
                 className={`pill ${groupBy === value ? "active" : "inactive"}`} onClick={() => setGroupBy(value)}>
                 {label}
               </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {isLlamaBench && (
+        <div className={styles.dividerGroup}>
+          <div className={styles.controlLabel}>Decode Sizes</div>
+          <div style={{ display: "flex", gap: 12 }}>
+            {llamaBenchSizes(files).map(size => (
+              <label key={size}>
+                <input type="checkbox" checked={!hiddenTg.includes(size)}
+                  onChange={event => setHiddenTg(event.target.checked
+                    ? hiddenTg.filter(value => value !== size) : [...hiddenTg, size])} />
+                tg{size}
+              </label>
             ))}
           </div>
         </div>
@@ -309,6 +328,14 @@ export default function Controls({
 
         <div>
           <div className={styles.controlLabel}>Export</div>
+          {completeOnly !== null && (
+            <label style={{ display: "block", marginBottom: 6 }}
+              title="Save only charts with a plotted value from every loaded system. Skip run cards.">
+              <input type="checkbox" checked={completeOnly} disabled={saving}
+                onChange={event => setCompleteOnly(event.target.checked)} />
+              Only charts with all systems
+            </label>
+          )}
           <button
             onClick={onSaveChart}
             disabled={saving}
